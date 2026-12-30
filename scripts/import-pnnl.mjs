@@ -44,7 +44,11 @@ import { openWorkbook } from './lib/xlsx.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT_DIR = path.join(ROOT, 'docs/gain-data');
-const WORKBOOK = process.argv[2] ?? '/Users/patrickpease/Projects/Temp/PNNL_Prototype_Scorecards.xlsx';
+const WORKBOOK = process.argv[2];
+if (!WORKBOOK) {
+  console.error('Usage: npm run import:pnnl -- path/to/PNNL_Prototype_Scorecards.xlsx');
+  process.exit(1);
+}
 
 const SOURCE_PNNL = 'PNNL prototype scorecards, 90.1-2004 models';
 const SOURCE_LPD = 'ASHRAE 90.1 Building Area Method';
