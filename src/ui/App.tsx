@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 
 import { BalanceChart } from '../chart/BalanceChart';
-import { BRAND } from '../config/branding';
+import { APP_VERSION, BRAND } from '../config/branding';
 import { SiteFooter } from './SiteFooter.js';
 import { TAGLINE } from '../config/copy';
 import { solve } from '../engine/balance';
@@ -18,6 +18,7 @@ import { DEFAULT_ENVELOPE, DEFAULT_GAINS } from '../model/defaults';
 import { GAIN_PRESETS } from '../model/gainPresets';
 import type { Conditions, DesignDay, Envelope, Gains, Site, UnitSystem } from '../model/types';
 import { EnvelopePanel } from './EnvelopePanel';
+import { FeedbackButton } from './FeedbackForm';
 import { GainsPanel } from './GainsPanel';
 import { LocationPanel } from './LocationPanel';
 import { Mark } from './Mark';
@@ -248,6 +249,7 @@ export function App() {
           <button type="button" onClick={copyLink} style={headerButton}>
             Copy link
           </button>
+          <FeedbackButton context={`v${APP_VERSION}, ${units} units`} />
           <div role="group" aria-label="Unit system" style={{ display: 'flex' }}>
             {(['IP', 'SI'] as const).map((system) => (
               <button
