@@ -48,9 +48,9 @@ export interface SectionDrawingProps {
   /**
    * Words beside the arrows, or numbered markers keyed elsewhere.
    *
-   * The labels are 13 units in a 1,028-unit drawing, which on a phone is about
-   * 4 px — and at a size that could be read they would collide with the
-   * building. `markers` puts a numbered dot where each label sits instead,
+   * The labels are sized for the desktop drawing (LABEL_UNITS). On a phone the
+   * same units come out near 7 px, and at a size that could be read they would
+   * collide with the building. `markers` puts a numbered dot where each label sits instead,
    * drawn at a fixed size ON SCREEN rather than in drawing units, and the
    * envelope panel prints the key. See `markerNumbers` for the numbering.
    */
@@ -123,6 +123,11 @@ function normalOf(segment: { x1: number; y1: number; x2: number; y2: number }): 
   const length = Math.hypot(segment.x2 - segment.x1, segment.y2 - segment.y1) || 1;
   return [-(segment.y2 - segment.y1) / length, (segment.x2 - segment.x1) / length];
 }
+
+/** The desktop drawing's height cap, in CSS pixels. See the note on the svg. */
+export const MAX_HEIGHT_PX = 300;
+/** Text label size, in drawing units: about 10 px on screen at the cap. */
+export const LABEL_UNITS = 22;
 
 /** Marker diameter and numeral size, in CSS pixels. */
 const MARKER_PX = 20;
@@ -284,9 +289,10 @@ export type Placement = { dx: number; dy: number; anchor: 'start' | 'middle' | '
  *                  and drops below the shaft. The two floor arrows lean to
  *                  opposite sides, so their labels run away from each other
  *                  instead of meeting under the middle of the slab.
- *   up-diagonal    below is the roof, so the label cannot drop. It crosses to
- *                  the far side of the anchor instead, where the shaft is not.
- *                  Only the roof arrow points up, so nothing is there to hit.
+ *   up-diagonal    below is the roof, so the label cannot drop. Up-left (the
+ *                  two air arrows) crosses to the far side of the anchor,
+ *                  where the shaft is not. Up-right (the roof) sits under its
+ *                  own rising shaft: on the far side it met the air labels.
  */
 export function lossPlacement(rotate: number, slot: string): Placement {
   const radians = (rotate * Math.PI) / 180;
@@ -298,7 +304,9 @@ export function lossPlacement(rotate: number, slot: string): Placement {
     const right = cos > 0;
     return sin > 0
       ? { dx: right ? 14 : -14, dy: 30, anchor: right ? 'start' : 'end' }
-      : { dx: right ? -14 : 14, dy: -14, anchor: right ? 'end' : 'start' };
+      : right
+        ? { dx: 30, dy: -4, anchor: 'start' }
+        : { dx: 14, dy: -14, anchor: 'start' };
   }
 
   if (cos > 0.3) return { dx: 8, dy: 20, anchor: 'start' };
@@ -330,12 +338,24 @@ const GAIN_LABEL: Record<string, Placement> = {
  * hand; everything else the direction rule handles.
  */
 const OVERRIDES: Record<string, Record<string, Placement>> = {
+  // The infiltration arrow leaves just under the roof, so by the rule its label
+  // lands on the roof line; misc equipment lands on the floor line above it.
+  office: {
+    'loss-infiltration': { dx: 14, dy: -32, anchor: 'start' },
+    'gain-misc-equipment': { dx: 0, dy: -44, anchor: 'middle' },
+  },
+  multifamily: {
+    // Under the roof line here: above it, the roof arrow is in the way.
+    'loss-infiltration': { dx: 14, dy: 8, anchor: 'start' },
+    'gain-misc-equipment': { dx: 0, dy: -44, anchor: 'middle' },
+    // Right of the figure: the wall is too close on the left.
+    'gain-people': { dx: 30, dy: 26, anchor: 'start' },
+  },
   school: {
-    'gain-people': { dx: 4, dy: 34, anchor: 'middle' },
-    // Below its box, not above: the school window arrow leaves to the LEFT and
-    // its label sits where misc equipment would otherwise go.
-    'gain-misc-equipment': { dx: -14, dy: 34, anchor: 'end' },
-    'gain-it-equipment': { dx: 14, dy: -24, anchor: 'start' },
+    'gain-people': { dx: 24, dy: 16, anchor: 'start' },
+    // Below its box and running right, so it stays inside the wall.
+    'gain-misc-equipment': { dx: -30, dy: 58, anchor: 'start' },
+    'gain-it-equipment': { dx: 14, dy: -34, anchor: 'start' },
   },
 };
 
@@ -391,15 +411,11 @@ export function SectionDrawing({
          does not need is a unit of size the building gets back.
 
          That is why the vertical arrows were re-aimed to 45° — the crop went
-         from 770 units tall to 632 — and why this number is 250 rather than the
-         232 it sat at before — and 232 again now, having gone to 280 and given
-         all of it back. The loss table grew two rows on the way: infiltration
-         and ventilation, which on a code-built office are the two LARGEST
-         entries in it. A drawing of where the heat goes that omitted the two
-         biggest places it goes would be worth less than the pixels. The
-         building is still drawn 22% larger than before the crop was tightened,
-         because the 45° re-aim shortened the crop rather than spending fold. */
-      style={{ display: 'block', width: '100%', height: 'auto', maxHeight: 232 }}
+         from 770 units tall to 632. The cap has been 280 and 232; at 232 the
+         labels rendered at 4.8 px and nobody could read them. It is 300 now,
+         with larger labels: about 10 px on screen, and the verdict's headline
+         still above the fold at 1440 × 900. */
+      style={{ display: 'block', width: '100%', height: 'auto', maxHeight: MAX_HEIGHT_PX }}
     >
       <defs>
         <filter id={sketchId} x="-12%" y="-12%" width="124%" height="124%">
@@ -530,7 +546,7 @@ export function SectionDrawing({
       {showLabels && !numbers && (
         <g
           fontFamily="IBM Plex Mono, monospace"
-          fontSize="13"
+          fontSize={LABEL_UNITS}
           letterSpacing="1.4"
           stroke="var(--label-halo)"
           strokeWidth="5"
