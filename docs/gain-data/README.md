@@ -3,12 +3,12 @@
 **Both CSVs in this folder are generated. Do not hand-edit them.**
 
 ```bash
-npm run import:pnnl     # PNNL_Prototype_Scorecards.xlsx -> the two CSVs here
+npm run import:pnnl -- <workbook>  # PNNL_Prototype_Scorecards.xlsx -> the two CSVs here
 npm run import:gains    # the two CSVs -> src/model/gainPresets.ts
 ```
 
-`import:pnnl` takes the workbook path as an argument and defaults to
-`/Users/patrickpease/Projects/Temp/PNNL_Prototype_Scorecards.xlsx`. The workbook
+`import:pnnl` takes the workbook path as its argument:
+`npm run import:pnnl -- path/to/PNNL_Prototype_Scorecards.xlsx`. The workbook
 itself is **not committed** — it is a 1.7 MB binary published by PNNL, and the
 reviewable artifact is the CSV it produces.
 
