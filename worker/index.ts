@@ -13,6 +13,9 @@
  * edge is the logic exercised locally.
  */
 
+import { FEEDBACK_TOOL } from '../src/config/feedback';
+import { FEEDBACK_PATH, handleFeedback } from '../src/feedback/feedback';
+import type { FeedbackEnv } from '../src/feedback/feedback';
 import { defaultDateRange, isAllowedHost } from '../src/climate/openMeteo';
 import {
   cacheKeyFor,
@@ -24,7 +27,7 @@ import {
   parseClimateRequest,
 } from '../src/climate/relay';
 
-interface Env {
+interface Env extends FeedbackEnv {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
 }
 
@@ -69,8 +72,9 @@ const HEADERS: Record<string, string> = {
 };
 
 /**
- * The only code here that can reach the network, and it refuses anything that
- * is not an exact Open-Meteo host over https.
+ * The only code the relay can reach the network through, and it refuses anything
+ * that is not an exact Open-Meteo host over https. (Feedback reaches
+ * api.github.com and nothing else, in src/feedback/feedback.ts.)
  *
  * An exact match, never a suffix: `open-meteo.com.example.com` ends with the
  * allowed string, and a relay that fetches whatever URL it is handed is an open
@@ -131,6 +135,11 @@ export default {
         ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
       }
       return response;
+    }
+
+    if (url.pathname === FEEDBACK_PATH) {
+      const { status, body } = await handleFeedback(request, env, FEEDBACK_TOOL);
+      return json(body, status);
     }
 
     // Any other /api/* path must 404 rather than fall through to the shell.

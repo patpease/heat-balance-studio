@@ -1,3 +1,6 @@
+/** Sent with feedback. Matches package.json. */
+export const APP_VERSION = '0.1.0';
+
 /**
  * Brand constants stamped onto every export.
  *

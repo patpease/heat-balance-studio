@@ -324,3 +324,6 @@ export const SITE_RECORD = {
   plainLanguage:
     'Some buildings make enough heat on their own to get through a cold day without a boiler. This works out whether yours might.',
 } as const;
+
+/** The feedback form's words, kept beside where it posts. */
+export { FEEDBACK_COPY } from './feedback';
