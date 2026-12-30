@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOSS_SLOTS } from '../src/chart/SectionDrawing';
+import { LABEL_UNITS, LOSS_SLOTS, MAX_HEIGHT_PX } from '../src/chart/SectionDrawing';
 import { lossPlacement } from '../src/chart/SectionDrawing';
 
 import { MAX_HEAD_SCALE, MAX_SCALE, MAX_WIDTH, MIN_WIDTH, SHAFT_LENGTH, arrowGeometry, referenceWatts } from '../src/chart/arrowScale';
@@ -357,6 +357,15 @@ describe('a loss label goes to the side its arrow actually leaves from', () => {
     const ground = lossPlacement(90, 'loss-ground-floor');
     const exposed = lossPlacement(90, 'loss-exposed-floor');
     expect(Math.sign(ground.dx)).toBe(-Math.sign(exposed.dx));
+  });
+
+  it('draws every massing’s labels at 9 px or more on a desktop', () => {
+    // At a 232 px cap and 13 units they rendered at 4.8 px. The drawing is
+    // height-bound, so its scale is the cap over the crop's height.
+    for (const type of BUILDING_TYPES) {
+      const height = Number(type.viewBox.split(/\s+/)[3]);
+      expect((LABEL_UNITS * MAX_HEIGHT_PX) / height, type.id).toBeGreaterThanOrEqual(9);
+    }
   });
 
   it('holds every label within a short reach of its own anchor', () => {
